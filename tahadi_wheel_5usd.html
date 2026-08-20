@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تدوير 5$</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+  body{font-family:Arial,"Noto Sans Arabic",sans-serif;display:flex;align-items:center;justify-content:center}
+  .wrap{width:min(94vw,900px);display:flex;flex-direction:column;align-items:center;gap:18px}
+  h1{margin:0;font-size:clamp(34px,6vw,68px);font-weight:900;color:#fff;text-shadow:0 3px 12px #000;text-align:center}
+  .wheelbox{position:relative;width:min(78vw,620px);aspect-ratio:1}
+  canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45))}
+  .pointer{position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-top:46px solid #fff;filter:drop-shadow(0 3px 4px #000);z-index:2}
+  button{border:0;border-radius:18px;padding:15px 34px;font-size:26px;font-weight:900;cursor:pointer;color:#111;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  #result{min-height:42px;font-size:clamp(20px,3.5vw,34px);font-weight:900;color:#fff;text-align:center;text-shadow:0 2px 8px #000}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>تدوير 5$</h1>
+  <div class="wheelbox">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="900" height="900"></canvas>
+  </div>
+  <button id="spin">🎡 تدوير</button>
+  <div id="result"></div>
+</div>
+
+<script>
+const items = [
+  ["🗺️","تغير الماب الآن"],
+  ["🎲","تختار ماب من اختيارك"],
+  ["🛡️","حماية"],
+  ["🚫","ما تاخذ شيكبوينت في المرة القادمة"],
+  ["👀","ما تناظر في الخلف في المرحلة القادمة"],
+  ["🔄","إعادة نشر الآن"],
+  ["🏃","العب دقيقة بدون سبرنت"],
+  ["🎮","بدل أزرار التحكم في المرحلة القادمة"]
+];
+
+const canvas=document.getElementById("wheel"), ctx=canvas.getContext("2d");
+const spinBtn=document.getElementById("spin"), result=document.getElementById("result");
+const n=items.length, TAU=Math.PI*2, arc=TAU/n;
+let angle=0, spinning=false;
+
+function draw(){
+  const r=canvas.width/2, cx=r, cy=r;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<n;i++){
+    const a0=angle+i*arc, a1=a0+arc;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r-10,a0,a1); ctx.closePath();
+    ctx.fillStyle=`hsl(${i*360/n} 78% 54%)`; ctx.fill();
+    ctx.lineWidth=6; ctx.strokeStyle="rgba(255,255,255,.9)"; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx,cy); ctx.rotate(a0+arc/2);
+    ctx.textAlign="right"; ctx.textBaseline="middle";
+    ctx.fillStyle="#fff"; ctx.font="900 28px Arial, sans-serif";
+    ctx.shadowColor="rgba(0,0,0,.7)"; ctx.shadowBlur=5;
+    const label=items[i][1];
+    const max=20;
+    const lines=[];
+    let line="";
+    for(const word of label.split(" ")){
+      const test=line?line+" "+word:word;
+      if(test.length>max){lines.push(line);line=word}else line=test;
+    }
+    if(line)lines.push(line);
+    ctx.font="900 28px Arial, sans-serif";
+    lines.slice(0,3).forEach((t,k)=>ctx.fillText(items[i][0]+" "+t,r-48,(k-(Math.min(lines.length,3)-1)/2)*34));
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,62,0,TAU); ctx.fillStyle="#111"; ctx.fill();
+  ctx.lineWidth=8; ctx.strokeStyle="#fff"; ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.font="900 25px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText("5$",cx,cy);
+}
+draw();
+
+function startSpin(){
+  if(spinning)return;
+  spinning=true; spinBtn.disabled=true; result.textContent="";
+  const start=angle;
+  const extra=(5+Math.random()*3)*TAU;
+  const target=start+extra+(Math.random()*TAU);
+  const duration=5200, t0=performance.now();
+  function animate(now){
+    const p=Math.min(1,(now-t0)/duration);
+    const eased=1-Math.pow(1-p,4);
+    angle=start+(target-start)*eased;
+    draw();
+    if(p<1){requestAnimationFrame(animate);return}
+    // Pointer is at -PI/2. Find segment under pointer.
+    let normalized=((Math.PI*1.5-angle)%TAU+TAU)%TAU;
+    const idx=Math.floor(normalized/arc)%n;
+    result.textContent=items[idx][0]+" "+items[idx][1];
+    spinning=false; spinBtn.disabled=false;
+  }
+  requestAnimationFrame(animate);
+}
+spinBtn.onclick=startSpin;
+
+// الضغط على رقم 5 في الكيبورد = تدوير العجلة
+document.addEventListener("keydown", (e)=>{
+  if(e.key === "5" || e.code === "Digit5" || e.code === "Numpad5"){
+    e.preventDefault();
+    startSpin();
+  }
+});
+</script>
+</body>
+</html>
